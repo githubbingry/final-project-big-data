@@ -1,0 +1,20 @@
+{
+  "local_time": "2026-12-06T07:40:26+07:00",
+  "method": "Salinan byte-for-byte dari snapshot TSV yang diberikan secara lokal",
+  "raw_file": "data/raw/katalog_gempa_v2.tsv",
+  "files": 1,
+  "bytes": 30993175,
+  "rows": 176384,
+  "sha256": "b3796968fa29212f89b8817637d4701ed27487796b69b8dee6521913d2cd2f7f",
+  "screening": {
+    "outside": 30249,
+    "retained_for_validation": 146135,
+    "region": {
+      "latitude_min": -12,
+      "latitude_max": 8,
+      "longitude_min": 93,
+      "longitude_max": 142
+    }
+  },
+  "scope": "Penyaringan awal dihitung dari koordinat; salinan mentah tetap utuh dan filter diterapkan pada staging."
+}
