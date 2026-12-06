@@ -1,0 +1,13 @@
+.deps/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.streamlit/secrets.toml
+.env
+data/
+hasil/dashboard_events.csv.gz
+.uji/
+spark-warehouse/
+metastore_db/
+derby.log
