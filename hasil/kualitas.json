@@ -1,0 +1,356 @@
+{
+  "before": {
+    "rows": 146135,
+    "blank_by_column": {
+      "eventID": 0,
+      "datetime": 0,
+      "latitude": 0,
+      "longitude": 0,
+      "magnitude": 948,
+      "mag_type": 948,
+      "depth": 0,
+      "phasecount": 0,
+      "azimuth_gap": 4,
+      "location": 26,
+      "agency": 3010,
+      "datetimeFM": 140705,
+      "latFM": 140705,
+      "lonFM": 140705,
+      "magFM": 141653,
+      "magTypeFM": 141653,
+      "depthFM": 140705,
+      "phasecountFM": 140705,
+      "AzGapFM": 140863,
+      "scalarMoment": 140863,
+      "Mrr": 140863,
+      "Mtt": 140863,
+      "Mpp": 140863,
+      "Mrt": 140863,
+      "Mrp": 140863,
+      "Mtp": 140863,
+      "varianceReduction": 140866,
+      "doubleCouple": 140863,
+      "clvd": 140863,
+      "strikeNP1": 140705,
+      "dipNP1": 140705,
+      "rakeNP1": 140705,
+      "strikeNP2": 140705,
+      "dipNP2": 140705,
+      "rakeNP2": 140705,
+      "azgapFM": 140863,
+      "misfit": 140866
+    },
+    "blank_cells_pct": 67.82366175666891,
+    "bytes": 11725749
+  },
+  "after": {
+    "rows": 145124,
+    "blank_by_column": {
+      "event_id": 0,
+      "event_time": 0,
+      "latitude": 0,
+      "longitude": 0,
+      "magnitude": 0,
+      "magnitude_type": 0,
+      "depth_km": 0,
+      "phase_count": 0,
+      "azimuth_gap": 3,
+      "place": 0,
+      "agency": 3006,
+      "focal_time": 140642,
+      "focal_latitude": 140642,
+      "focal_longitude": 140642,
+      "focal_magnitude": 140642,
+      "focal_magnitude_type": 140642,
+      "focal_depth_km": 140642,
+      "focal_phase_count": 140642,
+      "focal_catalog_az_gap": 140651,
+      "scalar_moment": 140651,
+      "m_rr": 140651,
+      "m_tt": 140651,
+      "m_pp": 140651,
+      "m_rt": 140651,
+      "m_rp": 140651,
+      "m_tp": 140651,
+      "variance_reduction": 140653,
+      "double_couple": 140651,
+      "clvd": 140651,
+      "strike_np1": 140642,
+      "dip_np1": 140642,
+      "rake_np1": 140642,
+      "strike_np2": 140642,
+      "dip_np2": 140642,
+      "rake_np2": 140642,
+      "focal_solution_az_gap": 140651,
+      "misfit": 140653
+    },
+    "blank_cells_pct": 68.15833915004279,
+    "bytes": 8530466
+  },
+  "violations_by_rule": {
+    "missing_core": 948,
+    "invalid_coordinates": 0,
+    "invalid_depth": 63,
+    "invalid_magnitude": 0
+  },
+  "removed_by_reason": {
+    "invalid_depth": 63,
+    "missing_core": 948
+  },
+  "removed_duplicate_ids": 0,
+  "duplicate_ids_after": 0,
+  "invalid_required_after": 0,
+  "summary": {
+    "from_utc": "2008-11-01 00:31:25.143741",
+    "to_utc": "2026-07-14 23:58:03.041589",
+    "min_latitude": -11.98169518,
+    "max_latitude": 7.998505115509033,
+    "mean_latitude": -3.24044644912452,
+    "min_longitude": 93.00244904,
+    "max_longitude": 141.9984436,
+    "mean_longitude": 119.31394419974136,
+    "min_depth_km": 0.0,
+    "max_depth_km": 700.0,
+    "mean_depth_km": 47.06756291171688,
+    "min_magnitude": 0.19115296064397502,
+    "max_magnitude": 8.531947624,
+    "mean_magnitude": 3.4676008801110525
+  },
+  "recode_text": {
+    "magnitude_type": 948,
+    "place": 26
+  },
+  "elapsed_seconds": 24.643,
+  "spark_master": "local[2]",
+  "input_partitions": 2,
+  "shuffle_partitions": 8,
+  "path": "data/clean/events",
+  "columns": {
+    "type": "struct",
+    "fields": [
+      {
+        "name": "event_id",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "event_time",
+        "type": "timestamp",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "latitude",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "longitude",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "magnitude",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "magnitude_type",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "depth_km",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "phase_count",
+        "type": "integer",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "azimuth_gap",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "place",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "agency",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "focal_time",
+        "type": "timestamp",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "focal_latitude",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "focal_longitude",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "focal_magnitude",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "focal_magnitude_type",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "focal_depth_km",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "focal_phase_count",
+        "type": "integer",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "focal_catalog_az_gap",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "scalar_moment",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "m_rr",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "m_tt",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "m_pp",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "m_rt",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "m_rp",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "m_tp",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "variance_reduction",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "double_couple",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "clvd",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "strike_np1",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "dip_np1",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "rake_np1",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "strike_np2",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "dip_np2",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "rake_np2",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "focal_solution_az_gap",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "misfit",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      }
+    ]
+  },
+  "partition_by": []
+}
