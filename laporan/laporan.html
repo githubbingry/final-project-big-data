@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analisis Katalog Gempa Indonesia dan Sekitarnya</title>
+  <link rel="stylesheet" href="laporan.css">
+</head>
+<body>
+<section class="page cover" aria-label="Halaman judul">
+  <div class="cover-band">Laporan Individu Analisis Big Data</div>
+  <h1>Analisis Pola Spasial dan Temporal Gempa Bumi di Indonesia dan Sekitarnya serta Klasifikasi Magnitudo M ≥ 5 Menggunakan PySpark dan Streamlit</h1>
+  <p class="cover-subtitle">Katalog pendahuluan, November 2008–Juli 2026</p>
+  <dl class="cover-details">
+    <dt>Nama dan NIM</dt><dd>Belum dicantumkan oleh mahasiswa</dd>
+    <dt>Program Studi / Kelas</dt><dd>Belum dicantumkan oleh mahasiswa</dd>
+    <dt>Dosen Pengampu</dt><dd>Belum dikonfirmasi oleh mahasiswa</dd>
+    <dt>Dataset</dt><dd><code>katalog_gempa_v2.tsv</code>, kompilasi Earthquakes in Indonesia oleh Agapitus Keyka Vigiliant dari katalog pendahuluan RepoGempa BMKG [3, 4]</dd>
+    <dt>Jalur Teknologi</dt><dd>B · PySpark, Spark SQL, MLlib, Parquet, Streamlit, dan Plotly</dd>
+    <dt>Repositori GitHub</dt><dd><a href="https://github.com/githubbingry/final-project-big-data">github.com/githubbingry/final-project-big-data</a></dd>
+    <dt>Tautan Dashboard</dt><dd>Tersedia secara lokal di <code>http://localhost:8501</code>. Tautan untuk dosen masih menunggu publikasi.</dd>
+    <dt>Tanggal Pengumpulan</dt><dd>Belum ditetapkan oleh mahasiswa</dd>
+  </dl>
+  <div class="callout">Kajian rintisan. Berkas berisi 176.384 baris dan berukuran 30.993.175 byte. Ketentuan tugas menetapkan minimum 500.000 baris atau 500 MB. Status pendaftaran dan persetujuan dataset perlu dikonfirmasi kepada dosen.</div>
+</section>
+
+<section class="page" aria-labelledby="ringkasan">
+  <p class="eyebrow">Laporan individu · Jalur B</p>
+  <h2 id="ringkasan">Ringkasan Eksekutif</h2>
+  <p>Proyek ini menelaah variasi kejadian gempa yang tercatat menurut waktu, episenter, kedalaman, dan magnitudo. Snapshot katalog pendahuluan RepoGempa BMKG yang dianalisis berisi 176.384 rekaman dengan 37 atribut dan berukuran 30,99 MB. Penyaringan wilayah Indonesia dan sekitarnya serta validasi menghasilkan 145.124 kejadian. Berkas sumber berada di bawah syarat volume tugas, yaitu 500.000 baris atau 500 MB.</p>
+  <p>PySpark mengekstrak TSV ke Parquet, mencatat hasil pembersihan, dan membentuk fitur kalender serta sel geografis 1° × 1°. Spark SQL merangkum tujuh analisis katalog, sedangkan MLlib menguji regresi logistik terhadap model kelas mayoritas pada uji kronologis. Streamlit menyajikan delapan visual interaktif.</p>
+  <p>Tahun 2025 menampung 18.700 kejadian dalam 12 bulan teramati (A1). Gempa dangkal menyumbang 115.721 dari 145.124 kejadian (79,74%; A3). Proporsi M ≥ 5 mencapai 7,46% pada kategori dalam (166/2.225) dan 2,20% pada kategori dangkal (2.543/115.721; A5). Pengelola katalog sebaiknya mencantumkan penyebut dan periode parsial saat menampilkan hasil.</p>
+  <h3>Daftar Isi</h3>
+  <table class="toc"><tbody>
+    <tr><td>Bab 1. Evaluasi Kasus dan Definisi Masalah</td><td>3</td></tr>
+    <tr><td>Bab 2. Identifikasi Data</td><td>4</td></tr>
+    <tr><td>Bab 3. Akuisisi dan Penyaringan Data</td><td>6</td></tr>
+    <tr><td>Bab 4. Ekstraksi dan Penyimpanan Data</td><td>7</td></tr>
+    <tr><td>Bab 5. Validasi dan Pembersihan Data</td><td>8</td></tr>
+    <tr><td>Bab 6. Agregasi dan Representasi Data</td><td>10</td></tr>
+    <tr><td>Bab 7. Analisis Data</td><td>11</td></tr>
+    <tr><td>Bab 8. Visualisasi</td><td>15</td></tr>
+    <tr><td>Bab 9. Pemanfaatan Hasil</td><td>17</td></tr>
+    <tr><td>Daftar Pustaka</td><td>19</td></tr>
+    <tr><td>Lampiran A–D</td><td>20</td></tr>
+  </tbody></table>
+</section>
+
+<section class="page" aria-labelledby="bab1">
+  <h2 id="bab1">Bab 1. Evaluasi Kasus dan Definisi Masalah</h2>
+  <h3>1.1 Latar Belakang</h3>
+  <p>Indonesia terletak di antara beberapa batas lempeng dan memiliki beragam sumber gempa. Pemetaan hiposenter dan mekanisme sumber telah dipakai untuk membedakan lingkungan tektonik Indonesia, termasuk zona subduksi dan sistem sesar Sumatra [1, 2]. Pembaca katalog perlu membedakan perubahan jumlah rekaman, persebaran episenter, dan kelengkapan pengamatan agar pola dalam data dapat ditafsirkan secara proporsional.</p>
+  <h3>1.2 Pertanyaan Analisis dan Indikator</h3>
+  <table><thead><tr><th>ID</th><th>Pertanyaan terukur</th><th>KPI</th><th>Jenis</th></tr></thead><tbody>
+    <tr><td>Q1</td><td>Bagaimana jumlah kejadian berubah per tahun, dan bagaimana distribusi magnitudo, kedalaman, serta episenternya?</td><td>Jumlah per tahun dan per bulan cakupan, jumlah per kelas magnitudo dan kedalaman, jumlah per sel 1°.</td><td>Deskriptif</td></tr>
+    <tr><td>Q2</td><td>Bagaimana proporsi M ≥ 5 berbeda antar kelas kedalaman dan antar sel 1°, serta bagaimana hubungan kedalaman dan magnitudo menurut jenis magnitudo?</td><td>Proporsi M ≥ 5 dengan penyebut per segmen, Pearson <var>r</var> per jenis magnitudo, dan ukuran sampel.</td><td>Diagnostik</td></tr>
+    <tr><td>Q3</td><td>Seberapa baik koordinat dan kedalaman membedakan kejadian M ≥ 5 pada periode uji yang lebih baru?</td><td>Precision, recall, F1 kelas positif, PR-AUC, ROC-AUC, dan matriks kebingungan dibandingkan model pembanding.</td><td>Prediktif</td></tr>
+  </tbody></table>
+  <h3>1.3 Tujuan dan Manfaat</h3>
+  <p>Tujuannya ialah menyediakan ringkasan katalog yang bisa ditelusuri hingga kueri, menampilkan perbedaan antarsegmen dengan penyebutnya, dan mengukur kelayakan klasifikasi pascakejadian secara kronologis. Mahasiswa, pengelola katalog, dan tim edukasi kebencanaan dapat memakai dashboard untuk memilih fokus telaah dan memeriksa pengaruh filter terhadap hasil.</p>
+  <h3>1.4 Justifikasi Pendekatan Big Data</h3>
+  <table><thead><tr><th>Pertimbangan</th><th>Evaluasi</th></tr></thead><tbody>
+    <tr><td>Ukuran dan pertumbuhan</td><td>Snapshot 30,99 MB mudah ditangani pada satu mesin. Katalog lintas jaringan, tahun, dan produk dapat menambah volume dan jumlah pembaruan.</td></tr>
+    <tr><td>Alat konvensional</td><td>Excel dan pandas memadai untuk ukuran berkas ini. Ketika volume bertambah, pemindaian berulang, memori satu proses, dan keterlacakan perubahan dapat menjadi kendala.</td></tr>
+    <tr><td>Manfaat PySpark</td><td>Definisi skema, transformasi SQL, pembacaan kolumnar, pemangkasan partisi, dan MLlib dapat diterapkan ulang pada data yang lebih besar. Mode lokal dipakai untuk uji ini.</td></tr>
+    <tr><td>Biaya dan kelayakan</td><td>Pemrosesan lokal tidak memakai kuota komputasi cloud. Penyimpanan, listrik, serta waktu verifikasi tetap menjadi biaya operasional.</td></tr>
+  </tbody></table>
+</section>
+
+<section class="page" aria-labelledby="bab2">
+  <h2 id="bab2">Bab 2. Identifikasi Data</h2>
+  <h3>2.1 Sumber Data</h3>
+  <table><thead><tr><th>Aspek</th><th>Keterangan</th></tr></thead><tbody>
+    <tr><td>Nama dataset</td><td><code>katalog_gempa_v2.tsv</code>, Earthquakes in Indonesia.</td></tr>
+    <tr><td>Penyedia dan tautan</td><td>Kompilasi Agapitus Keyka Vigiliant yang diturunkan dari data pendahuluan RepoGempa BMKG [3–5]. Jumlah baris dan checksum snapshot lokal berbeda dari manifest penerbit Agustus 2026 [6]. Identitas snapshot lokal ditetapkan dengan SHA-256 di Bab 3.</td></tr>
+    <tr><td>Lisensi dan penggunaan</td><td>CC BY 4.0 untuk kompilasi, struktur, dan dokumentasi penerbit. Hak atas observasi dan isi dasar tetap berada pada BMKG [5].</td></tr>
+    <tr><td>Rentang dan cakupan</td><td>1 November 2008 00.31.25,143741 hingga 14 Juli 2026 23.58.03,041589 UTC. Cakupan koordinat mentah lintang −77,0211° hingga 87,6053°, bujur −179,9973° hingga 179,9997°. Wilayah studi didefinisikan di Bab 3.</td></tr>
+    <tr><td>Format dan struktur</td><td>TSV berheader, terstruktur, 37 atribut. Satu baris merepresentasikan satu identitas kejadian dengan parameter asal dan blok mekanisme fokus bila tersedia.</td></tr>
+  </tbody></table>
+  <h3>2.2 Bukti Karakteristik 5V</h3>
+  <table><thead><tr><th>Dimensi</th><th>Bukti pada dataset</th><th>Memenuhi</th></tr></thead><tbody>
+    <tr><td>Volume</td><td>176.384 baris dan 30.993.175 byte. Ambang tugas 500.000 baris atau 500 MB.</td><td>Tidak</td></tr>
+    <tr><td>Velocity</td><td>Satu snapshot batch dengan 176.384 waktu asal. RepoGempa menghimpun katalog pendahuluan dari proses operasional BMKG. Frekuensi ekspor snapshot lokal tidak tercatat [4–6].</td><td>Ya, batch</td></tr>
+    <tr><td>Variety</td><td>37 atribut meliputi tanggal-waktu, angka desimal, bilangan bulat, dan teks. Sebanyak 26 atribut berada di blok mekanisme fokus.</td><td>Ya</td></tr>
+    <tr><td>Veracity</td><td>1.405 baris tanpa magnitudo, 75 baris berkedalaman lebih dari 700 km, dan 8.023 baris memuat waktu mekanisme fokus pada sumber mentah.</td><td>Ya</td></tr>
+    <tr><td>Value</td><td>Ringkasan waktu dan peta menyediakan penyebut untuk tiga pertanyaan analisis, dari pola kejadian sampai evaluasi klasifikasi.</td><td>Ya</td></tr>
+  </tbody></table>
+</section>
+
+<section class="page" aria-labelledby="kamus">
+  <h2 id="kamus">2.3 Kamus Data Awal</h2>
+  <p>Satu baris contoh <code>bmg2012lrac</code> menunjukkan atribut asal dan mekanisme fokus. TSV menyimpan teks. Definisi berasal dari glosarium BMKG dan skema penerbit [4, 7]. Konvensi rinci atribut solusi fokus mengikuti publikasi hulu.</p>
+  <table class="dictionary"><thead><tr><th>Kolom</th><th>Tipe logis</th><th>Deskripsi</th><th>Contoh</th></tr></thead><tbody>
+    <tr><td><code>eventID</code></td><td>Teks</td><td>Identitas unik kejadian</td><td>bmg2012lrac</td></tr>
+    <tr><td><code>datetime</code></td><td>Waktu UTC</td><td>Waktu asal kejadian</td><td>2012-06-14 20:17:26.888708+00:00</td></tr>
+    <tr><td><code>latitude</code></td><td>Desimal</td><td>Lintang episenter (°)</td><td>1.38071835</td></tr>
+    <tr><td><code>longitude</code></td><td>Desimal</td><td>Bujur episenter (°)</td><td>126.8292694</td></tr>
+    <tr><td><code>magnitude</code></td><td>Desimal</td><td>Magnitudo asal</td><td>5.399228479</td></tr>
+    <tr><td><code>mag_type</code></td><td>Teks</td><td>Jenis magnitudo asal</td><td>Mw(mB)</td></tr>
+    <tr><td><code>depth</code></td><td>Desimal</td><td>Kedalaman asal (km)</td><td>70</td></tr>
+    <tr><td><code>phasecount</code></td><td>Bulat</td><td>Jumlah fase kedatangan yang dipakai</td><td>123</td></tr>
+    <tr><td><code>azimuth_gap</code></td><td>Desimal</td><td>Celah azimut asal (°)</td><td>61.60765076</td></tr>
+    <tr><td><code>location</code></td><td>Teks</td><td>Label wilayah episenter</td><td>Northern Molucca Sea</td></tr>
+    <tr><td><code>agency</code></td><td>Teks</td><td>Kode lembaga sumber</td><td>BMG</td></tr>
+    <tr><td><code>datetimeFM</code></td><td>Waktu UTC</td><td>Waktu solusi mekanisme fokus</td><td>2012-06-14T20:17:27.272405Z</td></tr>
+    <tr><td><code>latFM</code></td><td>Desimal</td><td>Lintang solusi fokus (°)</td><td>1.362640142</td></tr>
+    <tr><td><code>lonFM</code></td><td>Desimal</td><td>Bujur solusi fokus (°)</td><td>126.8633575</td></tr>
+    <tr><td><code>magFM</code></td><td>Desimal</td><td>Magnitudo solusi fokus</td><td>5.810617492</td></tr>
+    <tr><td><code>magTypeFM</code></td><td>Teks</td><td>Jenis magnitudo solusi fokus</td><td>Mw</td></tr>
+    <tr><td><code>depthFM</code></td><td>Desimal</td><td>Kedalaman solusi fokus (km)</td><td>31</td></tr>
+    <tr><td><code>phasecountFM</code></td><td>Bulat</td><td>Jumlah fase pada blok fokus</td><td>30</td></tr>
+    <tr><td><code>AzGapFM</code></td><td>Desimal</td><td>Celah azimut pada blok fokus (°)</td><td>223.1230585</td></tr>
+    <tr><td><code>scalarMoment</code></td><td>Desimal</td><td>Momen seismik skalar solusi fokus</td><td>6.545249987e+17</td></tr>
+    <tr><td><code>Mrr</code></td><td>Desimal</td><td>Komponen rr tensor momen</td><td>20442857240000000</td></tr>
+    <tr><td><code>Mtt</code></td><td>Desimal</td><td>Komponen tt tensor momen</td><td>71023945730000000</td></tr>
+    <tr><td><code>Mpp</code></td><td>Desimal</td><td>Komponen pp tensor momen</td><td>-91466802970000000</td></tr>
+    <tr><td><code>Mrt</code></td><td>Desimal</td><td>Komponen rt tensor momen</td><td>-4.474665528e+17</td></tr>
+    <tr><td><code>Mrp</code></td><td>Desimal</td><td>Komponen rp tensor momen</td><td>-4.671192e+17</td></tr>
+    <tr><td><code>Mtp</code></td><td>Desimal</td><td>Komponen tp tensor momen</td><td>55335950290000000</td></tr>
+    <tr><td><code>varianceReduction</code></td><td>Desimal</td><td>Indikator reduksi varians solusi</td><td>0.7615005159</td></tr>
+    <tr><td><code>doubleCouple</code></td><td>Desimal</td><td>Komponen pasangan ganda</td><td>0.8223715714</td></tr>
+    <tr><td><code>clvd</code></td><td>Desimal</td><td>Komponen CLVD solusi</td><td>0.1776284286</td></tr>
+    <tr><td><code>strikeNP1</code></td><td>Desimal</td><td>Jurus bidang nodal 1 (°)</td><td>42.77421977</td></tr>
+    <tr><td><code>dipNP1</code></td><td>Desimal</td><td>Kemiringan bidang nodal 1 (°)</td><td>89.63134262</td></tr>
+    <tr><td><code>rakeNP1</code></td><td>Desimal</td><td>Sudut gerak bidang nodal 1 (°)</td><td>-97.50566675</td></tr>
+    <tr><td><code>strikeNP2</code></td><td>Desimal</td><td>Jurus bidang nodal 2 (°)</td><td>309.978368</td></tr>
+    <tr><td><code>dipNP2</code></td><td>Desimal</td><td>Kemiringan bidang nodal 2 (°)</td><td>7.514663224</td></tr>
+    <tr><td><code>rakeNP2</code></td><td>Desimal</td><td>Sudut gerak bidang nodal 2 (°)</td><td>-2.820033282</td></tr>
+    <tr><td><code>azgapFM</code></td><td>Desimal</td><td>Celah azimut pada rincian solusi fokus (°)</td><td>223.1230585</td></tr>
+    <tr><td><code>misfit</code></td><td>Desimal</td><td>Indikator ketidakcocokan solusi</td><td>0.2384994841</td></tr>
+  </tbody></table>
+  <h3>2.4 Aspek Legal dan Etika</h3>
+  <p>Data berisi parameter gempa dan metadata jaringan. ID kejadian dipertahankan untuk audit. Penggunaan dan atribusi mengacu pada penerbit kompilasi dan kebijakan akses data BMKG [3–5]. Versi publik dashboard memerlukan konfirmasi hak atas artefak yang akan diunggah.</p>
+</section>
+
+<section class="page" aria-labelledby="bab3">
+  <h2 id="bab3">Bab 3. Akuisisi dan Penyaringan Data</h2>
+  <h3>3.1 Cara Akuisisi</h3>
+  <table><thead><tr><th>Aspek</th><th>Keterangan</th></tr></thead><tbody>
+    <tr><td>Metode</td><td>Menyalin salinan lokal sumber secara biner dan memverifikasi SHA-256. Tanggal unduhan dari katalog tidak tercatat.</td></tr>
+    <tr><td>Tanggal akuisisi</td><td>6 Desember 2026 pukul 07.40.26 WIB, waktu salin yang tercatat.</td></tr>
+    <tr><td>Berkas dan ukuran</td><td>Satu berkas TSV, 30.993.175 byte, 176.384 baris data.</td></tr>
+    <tr><td>Lokasi data mentah</td><td><code>data/raw/katalog_gempa_v2.tsv</code></td></tr>
+  </tbody></table>
+  <h3>3.2 Log Akuisisi</h3>
+  <table><thead><tr><th>No.</th><th>Langkah</th><th>Perintah</th><th>Hasil</th></tr></thead><tbody>
+<tr><td>1</td><td>Audit struktur sumber</td><td><code>python -m gempa.source $dataset</code></td><td>37 atribut, 0 baris dengan jumlah kolom menyimpang.</td></tr>
+<tr><td>2</td><td>Salin dan cocokkan data mentah</td><td><code>python -m gempa.acquire $dataset</code></td><td>TSV utuh dan <code>hasil/akuisisi.json</code>.</td></tr>
+</tbody></table>
+  <figure class="evidence">
+    <figcaption>Sidik SHA-256 salinan sumber</figcaption>
+    <pre>b3796968fa29212f89b8817637d4701ed27487796b69b8dee6521913d2cd2f7f</pre>
+  </figure>
+  <h3>3.3 Penyaringan Awal</h3>
+  <table><thead><tr><th>Filter</th><th>Alasan</th><th>Sebelum</th><th>Sesudah</th></tr></thead><tbody>
+<tr><td>Tanggal</td><td>Pertahankan seluruh waktu rekaman pada snapshot.</td><td>176.384</td><td>176.384</td></tr>
+<tr><td>Lintang −12° s.d. 8° dan bujur 93° s.d. 142°, inklusif</td><td>Tetapkan area studi lintas batas administratif. Ekstraksi mengeluarkan koordinat sah di luar kotak.</td><td>176.384</td><td>146.135</td></tr>
+</tbody></table><p>Penyaringan wilayah dilakukan saat membuat staging. Arsip mentah tetap berisi semua baris. Nilai koordinat yang gagal validasi geografis ditangani pada Tahap 5.</p>
+</section>
+
+<section class="page" aria-labelledby="bab4">
+  <h2 id="bab4">Bab 4. Ekstraksi dan Penyimpanan Data</h2>
+  <h3>4.1 Arsitektur Penyimpanan</h3>
+  <figure>
+    <div class="pipeline" aria-label="Alur penyimpanan dari salinan sumber sampai dashboard">
+      <div>Sumber lokal <small>TSV</small></div><span>→</span><div>Raw <small>TSV &amp; SHA-256</small></div><span>→</span><div>PySpark <small>Skema &amp; validasi</small></div><span>→</span><div>Clean <small>Parquet</small></div><span>→</span><div>Analytics <small>Parquet &amp; hasil</small></div><span>→</span><div>Dashboard <small>Streamlit</small></div>
+    </div>
+    <figcaption>Gambar 1. Arsitektur pemrosesan dan penyajian katalog.</figcaption>
+  </figure>
+  <h3>4.2 Lapisan Penyimpanan</h3>
+  <table><thead><tr><th>Lapisan</th><th>Lokasi</th><th>Format</th><th>Ukuran</th><th>Partisi</th></tr></thead><tbody>
+<tr><td>Raw</td><td><code>data/raw/katalog_gempa_v2.tsv</code></td><td>TSV</td><td>30.993.175 byte</td><td>Tidak ada</td></tr>
+<tr><td>Staging</td><td><code>data/staging/events</code></td><td>Parquet</td><td>11.725.749 byte</td><td>Tidak ada</td></tr>
+<tr><td>Clean</td><td><code>data/clean/events</code></td><td>Parquet</td><td>8.530.466 byte</td><td>Tidak ada</td></tr>
+<tr><td>Analytics</td><td><code>data/analytics/events</code></td><td>Parquet</td><td>6.554.996 byte</td><td><code>year</code></td></tr>
+</tbody></table>
+  <h3>4.3 Skema dan Bukti Penyimpanan</h3>
+  <p>Raw memuat 37 kolom TSV. Staging menerapkan skema teks eksplisit untuk 37 kolom dan mempertahankan nama peka kapitalisasi. Clean memuat 37 kolom bertipe, termasuk <code>event_time</code> bertipe timestamp dan <code>depth_km</code> bertipe double. <code>AzGapFM</code> dan <code>azgapFM</code> dipetakan ke dua nama berbeda. Analytics menyimpan 16 kolom yang mendukung waktu, koordinat, dan label setelah proyeksi.</p>
+<figure class="storage-evidence"><img src="tangkapan/penyimpanan.png" alt="Keluaran Spark pada penyimpanan Parquet. Staging memuat 146.135 baris dan 37 kolom. Clean memuat 145.124 baris dan 37 kolom. Analytics memuat 145.124 baris dan 16 kolom."><figcaption>Gambar 2. Jumlah baris dan kolom lapisan Parquet yang dibaca ulang dengan Spark.</figcaption></figure>
+<p>Sumber bukti jumlah, ukuran, dan skema ialah <code>hasil/ekstraksi.json</code>, <code>hasil/kualitas.json</code>, dan <code>hasil/representasi.json</code>.</p>
+  <h3>4.4 Alasan Pemilihan Format dan Platform</h3>
+  <p>TSV dipertahankan untuk reproduksi sumber. Parquet membawa skema dan menyimpan data secara kolumnar sehingga Spark dapat membaca atribut yang diperlukan dan, pada tabel berpartisi, membatasi direktori yang dipindai [9]. Berkas hasil penyajian berukuran kecil mendukung antarmuka Streamlit yang dapat dijalankan tanpa JVM.</p>
+</section>
+
+<section class="page" aria-labelledby="bab5">
+  <h2 id="bab5">Bab 5. Validasi dan Pembersihan Data</h2>
+  <h3>5.1 Profiling Data</h3>
+  <table><thead><tr><th>Variabel</th><th>n</th><th>Minimum</th><th>Rerata</th><th>Median</th><th>Maksimum</th></tr></thead><tbody>
+<tr><td>Lintang (°)</td><td>146.135</td><td>-11,9817</td><td>-3,2372</td><td>-2,7870</td><td>7,9985</td></tr>
+<tr><td>Bujur (°)</td><td>146.135</td><td>93,0024</td><td>119,3155</td><td>121,1928</td><td>141,9984</td></tr>
+<tr><td>Kedalaman (km)</td><td>146.135</td><td>0,0000</td><td>47,5545</td><td>16,0000</td><td>750,0000</td></tr>
+<tr><td>Magnitudo</td><td>145.187</td><td>0,1912</td><td>3,4679</td><td>3,4143</td><td>8,5319</td></tr>
+</tbody></table>
+  <p>Staging mencakup 146.135 baris dengan 37 atribut. Sebanyak 3.667.222 dari 5.406.995 sel (67,82%) kosong. Blok mekanisme fokus mendominasi kekosongan. Median kedalaman 16 km dan maksimum staging 750 km menunjukkan bahwa nilai kedalaman ekstrem perlu diaudit.</p>
+  <table class="dense"><thead><tr><th>Kolom mentah yang berbagi jumlah kosong</th><th>Staging</th><th>Bersih</th></tr></thead><tbody>
+<tr><td><code>eventID</code>, <code>datetime</code>, <code>latitude</code>, <code>longitude</code>, <code>depth</code>, <code>phasecount</code></td><td>0</td><td>0</td></tr>
+<tr><td><code>magnitude</code>, <code>mag_type</code></td><td>948</td><td>0</td></tr>
+<tr><td><code>azimuth_gap</code></td><td>4</td><td>3</td></tr>
+<tr><td><code>location</code></td><td>26</td><td>0</td></tr>
+<tr><td><code>agency</code></td><td>3.010</td><td>3.006</td></tr>
+<tr><td><code>datetimeFM</code>, <code>latFM</code>, <code>lonFM</code>, <code>depthFM</code>, <code>phasecountFM</code>, <code>strikeNP1</code>, <code>dipNP1</code>, <code>rakeNP1</code>, <code>strikeNP2</code>, <code>dipNP2</code>, <code>rakeNP2</code></td><td>140.705</td><td>140.642</td></tr>
+<tr><td><code>magFM</code>, <code>magTypeFM</code></td><td>141.653</td><td>140.642</td></tr>
+<tr><td><code>AzGapFM</code>, <code>scalarMoment</code>, <code>Mrr</code>, <code>Mtt</code>, <code>Mpp</code>, <code>Mrt</code>, <code>Mrp</code>, <code>Mtp</code>, <code>doubleCouple</code>, <code>clvd</code>, <code>azgapFM</code></td><td>140.863</td><td>140.651</td></tr>
+<tr><td><code>varianceReduction</code>, <code>misfit</code></td><td>140.866</td><td>140.653</td></tr>
+</tbody></table>
+  <p>Jumlah kosong sesudah menggunakan kolom padanan yang sudah bertipe. Label teks <em>Tidak diketahui</em> dihitung sebagai terisi dan tetap dapat diidentifikasi.</p>
+  <h3>5.2 Aturan Validasi dan Penanganan</h3>
+  <table class="dense"><thead><tr><th>Dimensi</th><th>Aturan</th><th>Pelanggaran dan penanganan</th><th>Dampak</th></tr></thead><tbody>
+<tr><td>Kelengkapan</td><td>ID, waktu, koordinat, kedalaman, magnitudo wajib</td><td>948 baris tanpa magnitudo. Keluarkan karena data inti dibutuhkan untuk analisis.</td><td>−948 baris</td></tr>
+<tr><td>Validitas</td><td>Lintang ±90°, bujur ±180°, kedalaman 0–700 km, magnitudo −2–10</td><td>63 baris melampaui batas kedalaman. Pertahankan 9 nilai 0 km karena berada dalam rentang yang ditetapkan.</td><td>−63 baris</td></tr>
+<tr><td>Keunikan</td><td>Satu baris untuk setiap ID</td><td>Urutkan duplikat secara deterministik lalu ambil baris pertama. Tidak ditemukan duplikat.</td><td>0 baris</td></tr>
+<tr><td>Konsistensi</td><td>Tipe dan satuan seragam</td><td>Ubah format waktu ke timestamp UTC dan validasi tipe. Ubah teks lokasi atau jenis magnitudo kosong menjadi Tidak diketahui. Biarkan nilai numerik pendukung yang kosong.</td><td>23 label lokasi pada tabel akhir</td></tr>
+</tbody></table>
+</section>
+
+<section class="page" aria-labelledby="kualitas">
+  <h2 id="kualitas">Metrik Kualitas dan Skalabilitas</h2>
+  <h3>5.3 Metrik Kualitas Data</h3>
+  <table><thead><tr><th>Indikator</th><th>Staging</th><th>Bersih</th></tr></thead><tbody>
+<tr><td>Jumlah baris</td><td>146.135</td><td>145.124</td></tr>
+<tr><td>Sel kosong</td><td>3.667.222 / 5.406.995 (67,82%)</td><td>3.659.822 / 5.369.588 (68,16%)</td></tr>
+<tr><td>Duplikat ID</td><td>0</td><td>0</td></tr>
+<tr><td>Di luar rentang kedalaman</td><td>63</td><td>0</td></tr>
+<tr><td>Di luar rentang koordinat atau magnitudo</td><td>0</td><td>0</td></tr>
+<tr><td>Ukuran data Parquet</td><td>11.725.749 byte</td><td>8.530.466 byte</td></tr>
+</tbody></table>
+  <p>Sel kosong dihitung terhadap 37 atribut yang sama pada kedua lapisan. Jumlah sel kosong turun, sementara persentasenya naik karena jumlah baris berkurang dan sebagian besar atribut fokus masih kosong. Setelah validasi, rerata magnitudo 3,4676 dan median 3,4141. Rerata kedalaman 47,0676 km dan median 16 km.</p>
+  <h3>5.4 Kode Pembersihan</h3>
+  <pre>typed = staged.select(*[
+    F.expr(f"try_cast(nullif(trim(`{raw}`), '') as {kind})").alias(name)
+    for raw, (name, kind) in SCHEMA.items()
+])
+valid_depth = F.col("depth_km").between(0, 700)
+# Aturan lengkap, audit penyebab, dan deduplikasi berada di gempa/clean.py.</pre>
+  <h3>5.5 Skalabilitas Proses Cleaning</h3>
+  <p>PySpark 3.5.8 berjalan pada <code>local[2]</code> dengan JDK 17. Proses pembersihan, termasuk profiling, penulisan Parquet, dan metrik kualitas, berlangsung 24,643 detik. Pembacaan staging menghasilkan 2 partisi input. Konfigurasi shuffle menetapkan 8 partisi.</p>
+  <p>Parquet membatasi kebutuhan baca kolom pada analisis berikutnya. Pemeriksaan agregat menghitung kekosongan per kolom tanpa mengumpulkan kejadian ke memori Python. Penentuan ID kanonis memerlukan pengelompokan, sehingga ukuran partisi shuffle perlu disesuaikan bila snapshot bertambah.</p>
+</section>
+
+<section class="page" aria-labelledby="bab6">
+  <h2 id="bab6">Bab 6. Agregasi dan Representasi Data</h2>
+  <h3>6.1 Fitur Turunan</h3>
+  <table><thead><tr><th>Fitur</th><th>Aturan</th><th>Tujuan</th></tr></thead><tbody>
+<tr><td><code>event_date</code>, <code>year</code>, <code>month</code></td><td>Tanggal UTC dan atribut dari dimensi kalender.</td><td>Agregasi waktu dan pembagian latih, validasi, uji.</td></tr>
+<tr><td><code>depth_class</code></td><td>Dangkal &lt; 70 km, menengah 70–&lt;300 km, dalam ≥ 300 km [8].</td><td>Penyebut dan perbandingan frekuensi menurut kedalaman.</td></tr>
+<tr><td><code>magnitude_class</code></td><td>&lt;4, 4–&lt;5, 5–&lt;6, ≥6.</td><td>Distribusi magnitudo pilihan katalog.</td></tr>
+<tr><td><code>grid_lat</code>, <code>grid_lon</code></td><td>Pembulatan ke bawah lintang dan bujur sebagai sudut barat daya sel 1°.</td><td>Perbandingan jumlah dan proporsi M ≥ 5 antarsel.</td></tr>
+<tr><td><code>is_m5</code></td><td>Bernilai benar jika <code>magnitude &gt;= 5</code>.</td><td>Pembilang indikator dan label A8.</td></tr>
+</tbody></table>
+  <h3>6.2 Integrasi Data</h3>
+  <p>Dimensi kalender dibuat dari seluruh tanggal UTC antara tanggal minimum dan maksimum bersih. Spark melakukan <em>broadcast join</em> pada <code>event_date</code> untuk menambahkan <code>year</code> dan <code>month</code>. Setiap tanggal unik pada kalender sehingga tidak terjadi penggandaan kejadian. Kalender berisi 6.465 tanggal.</p>
+  <h3>6.3 Desain Tabel Analitik</h3>
+  <table><thead><tr><th>Aspek</th><th>Keterangan</th></tr></thead><tbody>
+<tr><td>Nama dan lokasi</td><td><code>events</code> di <code>data/analytics/events</code>.</td></tr>
+<tr><td>Granularitas</td><td>Satu ID kejadian per baris. Keluaran A1–A7 mengagregasi sesuai periode, kelas, sel, atau jenis magnitudo.</td></tr>
+<tr><td>Partisi</td><td>Parquet <code>year=YYYY</code> pada 19 tahun kalender. Filter tahun memungkinkan pemangkasan partisi [9].</td></tr>
+<tr><td>Dimensi akhir</td><td>145.124 baris dan 16 kolom termasuk kolom partisi <code>year</code>.</td></tr>
+</tbody></table>
+  <p>Skema analitik dan jumlah baris per tahun tersimpan dalam <code>hasil/representasi.json</code>. Kode tahap ini berada di <code>gempa/features.py</code>.</p>
+</section>
+
+<section class="page" aria-labelledby="bab7">
+  <h2 id="bab7">Bab 7. Analisis Data</h2>
+  <h3>7.1 Daftar Analisis</h3>
+  <table class="dense"><thead><tr><th>ID</th><th>Fokus</th><th>Jenis</th><th>Teknik dan keluaran</th></tr></thead><tbody>
+    <tr><td>A1 · Q1</td><td>Tren tahunan</td><td>Deskriptif</td><td>Hitung per tahun dan bulan pengamatan · <code>a01.csv</code></td></tr>
+    <tr><td>A2 · Q1</td><td>Distribusi magnitudo</td><td>Deskriptif</td><td>Agregat kelas dan jenis magnitudo · <code>a02.csv</code></td></tr>
+    <tr><td>A3 · Q1</td><td>Distribusi kedalaman</td><td>Deskriptif</td><td>Hitung dan proporsi per kelas · <code>a03.csv</code></td></tr>
+    <tr><td>A4 · Q1</td><td>Konsentrasi episenter</td><td>Deskriptif</td><td>Hitung per sel koordinat 1° · <code>a04.csv</code></td></tr>
+    <tr><td>A5 · Q2</td><td>M ≥ 5 dan kedalaman</td><td>Diagnostik</td><td>Proporsi per kelas kedalaman · <code>a05.csv</code></td></tr>
+    <tr><td>A6 · Q2</td><td>M ≥ 5 dan letak</td><td>Diagnostik</td><td>Proporsi per sel, n ≥ 30 · <code>a06.csv</code></td></tr>
+    <tr><td>A7 · Q2</td><td>Kedalaman dan magnitudo</td><td>Diagnostik</td><td>Korelasi Pearson per jenis, n ≥ 30 · <code>a07.csv</code></td></tr>
+    <tr><td>A8 · Q3</td><td>Klasifikasi M ≥ 5</td><td>Lanjutan</td><td>Regresi logistik MLlib dan pembanding · <code>a08_metrics.csv</code></td></tr>
+  </tbody></table>
+  <h3>7.2 Hasil dan Interpretasi</h3>
+  <p>Kueri ringkas berikut mempertahankan agregasi inti. Kode lengkap A1–A7 berada di <code>gempa/analysis.py</code>. Tabel ringkas memuat penyebut serta hasil yang dibahas. Berkas CSV menyimpan semua hasil.</p>
+  <article class="analysis"><h4>A1. Jumlah kejadian menurut tahun</h4><pre>SELECT year, COUNT(*) AS events, COUNT(DISTINCT month) AS months_observed,
+       COUNT_IF(is_m5) AS strong_events FROM events GROUP BY year</pre><table class="dense"><thead><tr><th>Tahun</th><th>Kejadian</th><th>Bulan berisi data</th><th>Kejadian/bulan berisi data</th><th>M ≥ 5</th></tr></thead><tbody>
+<tr><td>2008</td><td>180</td><td>2</td><td>90,00</td><td>23</td></tr>
+<tr><td>2013</td><td>3.608</td><td>11</td><td>328,00</td><td>145</td></tr>
+<tr><td>2025</td><td>18.700</td><td>12</td><td>1.558,33</td><td>116</td></tr>
+<tr><td>2026</td><td>7.369</td><td>7</td><td>1.052,71</td><td>86</td></tr>
+</tbody></table><p>Pada 145.124 rekaman, 2025 mencatat jumlah tahunan tertinggi. Tahun 2008 dan 2026 hanya tercakup sebagian. Agustus 2013 tidak memiliki kejadian terpilih, sehingga rerata bulanan A1 memakai 11 bulan yang berisi rekaman dan tidak menunjukkan laju kejadian sebenarnya.</p></article>
+<article class="analysis"><h4>A2. Kelas magnitudo</h4><pre>SELECT magnitude_class, magnitude_type, COUNT(*) AS events
+FROM events GROUP BY magnitude_class, magnitude_type</pre><table class="dense"><thead><tr><th>Kelas</th><th>&lt;4</th><th>4–&lt;5</th><th>5–&lt;6</th><th>≥6</th></tr></thead><tbody>
+<tr><td>Jumlah</td><td>106.510</td><td>34.951</td><td>3.382</td><td>281</td></tr>
+</tbody></table><p>Sebanyak 106.510 dari 145.124 kejadian (73,39%) memiliki M &lt; 4. Kelas M ≥ 5 berjumlah 3.663 (2,52%). Jenis magnitudo tetap dipertahankan pada hasil lengkap karena nilai dari metode berbeda dapat memiliki sifat pengukuran berbeda [7].</p></article>
+</section>
+
+<section class="page" aria-labelledby="bab7lanjut">
+  <h2 id="bab7lanjut">Distribusi dan Perbandingan Segmen</h2>
+  <article class="analysis"><h4>A3. Distribusi kedalaman</h4><pre>SELECT depth_class, COUNT(*) AS events,
+       100.0 * COUNT(*) / SUM(COUNT(*)) OVER () AS share_pct
+FROM events GROUP BY depth_class</pre><table class="dense"><thead><tr><th>Kelas</th><th>Jumlah</th><th>Proporsi</th></tr></thead><tbody>
+<tr><td>Dangkal</td><td>115.721</td><td>79,74%</td></tr>
+<tr><td>Menengah</td><td>27.178</td><td>18,73%</td></tr>
+<tr><td>Dalam</td><td>2.225</td><td>1,53%</td></tr>
+</tbody></table><p>Kejadian dangkal mendominasi 145.124 rekaman regional. Kelompok dalam jauh lebih kecil, sehingga penyebutnya perlu ditampilkan jika dibandingkan dengan kelompok lain.</p></article>
+<article class="analysis"><h4>A4. Konsentrasi episenter pada sel 1°</h4><pre>SELECT grid_lat, grid_lon, COUNT(*) AS events FROM events
+GROUP BY grid_lat, grid_lon ORDER BY events DESC</pre><table class="dense"><thead><tr><th>Sudut barat daya sel (lintang, bujur)</th><th>Kejadian</th></tr></thead><tbody>
+<tr><td>(−9, 116)</td><td>3.960</td></tr>
+<tr><td>(−2, 120)</td><td>3.773</td></tr>
+<tr><td>(1, 126)</td><td>3.694</td></tr>
+</tbody></table><p>Katalog menempati 672 sel yang berisi sedikitnya satu dari 145.124 kejadian. Sel (−9, 116) memuat kejadian terbanyak (3.960). Jumlah per sel menggambarkan kepadatan rekaman di kisi, yang bergantung pada cakupan katalog dan ukuran sel.</p></article>
+<article class="analysis"><h4>A5. Proporsi M ≥ 5 menurut kedalaman</h4><pre>SELECT depth_class, COUNT(*) AS n, COUNT_IF(is_m5) AS m5,
+       100.0 * COUNT_IF(is_m5) / COUNT(*) AS share_pct
+FROM events GROUP BY depth_class</pre><table class="dense"><thead><tr><th>Kelas</th><th>n</th><th>M ≥ 5</th><th>Proporsi</th></tr></thead><tbody>
+<tr><td>Dangkal</td><td>115.721</td><td>2.543</td><td>2,20%</td></tr>
+<tr><td>Menengah</td><td>27.178</td><td>954</td><td>3,51%</td></tr>
+<tr><td>Dalam</td><td>2.225</td><td>166</td><td>7,46%</td></tr>
+</tbody></table><p>Kelompok dalam memiliki proporsi terbesar pada katalog ini. Jumlah mutlak M ≥ 5 masih terbesar di kelompok dangkal. Perbandingan tidak mengendalikan jenis magnitudo, lokasi, atau pola deteksi.</p></article>
+</section>
+
+<section class="page" aria-labelledby="segmentasi">
+  <h2 id="segmentasi">Perbandingan Spasial dan Jenis Magnitudo</h2>
+  <article class="analysis">
+    <h4>A6. Proporsi M ≥ 5 menurut sel dengan n ≥ 30</h4>
+    <pre>SELECT grid_lat, grid_lon, COUNT(*) AS n, COUNT_IF(is_m5) AS m5,
+       100.0 * COUNT_IF(is_m5) / COUNT(*) AS share_pct
+FROM events GROUP BY grid_lat, grid_lon HAVING COUNT(*) &gt;= 30</pre>
+    <table class="dense"><thead><tr><th>Sel</th><th>n</th><th>M ≥ 5</th><th>Proporsi</th></tr></thead><tbody>
+      <tr><td>(7, 123)</td><td>31</td><td>9</td><td>29,03%</td></tr>
+      <tr><td>(6, 127)</td><td>100</td><td>27</td><td>27,00%</td></tr>
+      <tr><td>(2, 93)</td><td>91</td><td>24</td><td>26,37%</td></tr>
+    </tbody></table>
+    <p>Sebanyak 349 dari 672 sel memenuhi n ≥ 30. Sel (7, 123) memiliki proporsi tertinggi dengan 31 rekaman. Sel (6, 127) memiliki 27 kejadian M ≥ 5 dari 100 rekaman, sehingga perbandingan perlu menampilkan pembilang dan penyebut.</p>
+  </article>
+  <article class="analysis"><h4>A7. Hubungan kedalaman dan magnitudo per jenis</h4><pre>SELECT magnitude_type, COUNT(*) AS n, CORR(depth_km, magnitude) AS r
+FROM events GROUP BY magnitude_type HAVING COUNT(*) &gt;= 30</pre><table class="dense"><thead><tr><th>Jenis</th><th>n</th><th>Pearson r</th></tr></thead><tbody>
+<tr><td>MLv</td><td>71.102</td><td>+0,1881</td></tr>
+<tr><td>M</td><td>64.258</td><td>+0,2061</td></tr>
+<tr><td>mb</td><td>5.224</td><td>−0,2962</td></tr>
+<tr><td>Mw</td><td>2.506</td><td>+0,2121</td></tr>
+<tr><td>Mw(mB)</td><td>1.764</td><td>−0,1450</td></tr>
+<tr><td>ML</td><td>237</td><td>+0,0980</td></tr>
+</tbody></table><p>Arah dan kekuatan asosiasi bervariasi menurut jenis magnitudo. Jenis M tidak menentukan skala spesifik pada data penerbit [7]. Korelasi bersifat deskriptif dan dipengaruhi komposisi katalog dan batas cakupan.</p></article>
+</section>
+
+<section class="page" aria-labelledby="bab7ml">
+  <h2 id="bab7ml">Klasifikasi dan Performa</h2>
+  <h3>A8. Klasifikasi M ≥ 5 pada kejadian yang telah tercatat</h3>
+<pre>model = LogisticRegression(maxIter=40, regParam=0.01).fit(train)
+scores = model.transform(test)
+# Ambang dari validasi untuk mengalkulasi precision, recall, dan F1.</pre>
+<table class="dense"><thead><tr><th>Set</th><th>Periode UTC</th><th>n</th><th>M ≥ 5</th></tr></thead><tbody>
+<tr><td>latih</td><td>2008-11-01 s.d. 2021-12-31</td><td>89.439</td><td>2.809 (3,14%)</td></tr>
+<tr><td>validasi</td><td>2022-01-01 s.d. 2023-12-31</td><td>22.042</td><td>496 (2,25%)</td></tr>
+<tr><td>uji</td><td>2024-01-01 s.d. 2026-07-14</td><td>33.643</td><td>358 (1,06%)</td></tr>
+</tbody></table>
+<table class="dense"><thead><tr><th>Model uji</th><th>Ambang</th><th>PR-AUC</th><th>ROC-AUC</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead><tbody>
+<tr><td>Mayoritas</td><td>0,50</td><td>0,0106</td><td>0,5000</td><td>0,00%</td><td>0,00%</td><td>0,0000</td></tr>
+<tr><td>Regresi logistik</td><td>0,05</td><td>0,0356</td><td>0,6793</td><td>5,41%</td><td>25,14%</td><td>0,0891</td></tr>
+</tbody></table>
+<p>Pada 33.643 kejadian uji, regresi mencapai precision 5,41% dan menemukan 90 dari 358 positif (recall 25,14%). PR-AUC naik dari 0,0106 menjadi 0,0356, dengan 1.573 positif keliru. Hasil ini menunjukkan pemisahan terbatas dan belum mendukung penggunaan operasional.</p>
+<table class="dense"><thead><tr><th>Model</th><th>Positif benar</th><th>Positif keliru</th><th>Negatif benar</th><th>Negatif keliru</th></tr></thead><tbody>
+<tr><td>Mayoritas</td><td>0</td><td>0</td><td>33.285</td><td>358</td></tr>
+<tr><td>Regresi logistik</td><td>90</td><td>1.573</td><td>31.712</td><td>268</td></tr>
+</tbody></table>
+<p>Kode lengkap di <code>gempa/model.py</code>. F1 validasi pada ambang terpilih adalah 0,1370.</p>
+  <h3>7.3 Performa dan Optimasi</h3>
+  <table class="dense"><thead><tr><th>Ukuran</th><th>Sebelum</th><th>Sesudah</th></tr></thead><tbody>
+<tr><td>Filter</td><td><code>YEAR(event_date) = 2025</code></td><td>Tambah <code>year = 2025</code></td></tr>
+<tr><td>Berkas kandidat / ukuran</td><td>19 / 6.554.996 byte</td><td>1 / 766.497 byte</td></tr>
+<tr><td>Waktu median tiga pengukuran</td><td>48,141 ms</td><td>50,394 ms</td></tr>
+<tr><td>Biaya kueri cloud</td><td>Rp0 (lokal)</td><td>Rp0 (lokal)</td></tr>
+</tbody></table>
+<p>Kedua kueri menghasilkan 18.700 kejadian dengan rerata magnitudo 2,954388. Pemangkasan partisi mengurangi ukuran kandidat 88,31% sebelum proyeksi kolom. Median lokal justru sedikit bertambah. Perbandingan memakai satu pemanasan per kueri dan eksekusi bergantian, sehingga biaya penjadwalan dan cache OS ikut memengaruhi waktu. Rencana fisik tersimpan di <code>hasil/benchmark.json</code>.</p>
+  <h3>7.4 Pemodelan Machine Learning</h3>
+  <p>Fitur model adalah lintang, bujur, dan kedalaman. MLlib memakai regresi logistik dengan penalti L2 (<code>regParam=0.01</code>, hingga 40 iterasi) [10]. Ambang dipilih hanya pada set validasi melalui F1 kelas positif tertinggi, kemudian precision dan ambang lebih tinggi bila seri. Model pembanding memberi skor konstan dari prevalensi kelas latih dan memprediksi negatif pada ambang 0,5. PR-AUC perlu dibaca bersama proporsi positif pada periode uji.</p>
+</section>
+
+<section class="page" aria-labelledby="bab8">
+  <h2 id="bab8">Bab 8. Visualisasi</h2>
+  <h3>8.1 Rancangan Dashboard</h3>
+  <p>Dashboard menyajikan delapan visual yang mengikuti A1–A8. Grafik katalog berubah sesuai filter. Evaluasi model menampilkan hasil uji kronologis yang sudah dihitung agar pembanding tetap sebanding.</p>
+  <figure class="dashboard-evidence"><img src="tangkapan/dashboard.png" alt="Tampilan dashboard Streamlit katalog gempa dengan kontrol filter dan visual awal."><figcaption>Gambar 3. Tampilan dashboard Streamlit pada eksekusi lokal.</figcaption></figure>
+  <table class="dense"><thead><tr><th>ID</th><th>Visual</th><th>Jenis grafik dan alasan</th><th>Sumber</th></tr></thead><tbody>
+    <tr><td>V1</td><td>Jumlah kejadian tahunan</td><td>Batang memudahkan perbandingan jumlah menurut tahun.</td><td>A1</td></tr>
+    <tr><td>V2</td><td>Kelas magnitudo</td><td>Batang menunjukkan jumlah per rentang magnitudo.</td><td>A2</td></tr>
+    <tr><td>V3</td><td>Kelas kedalaman</td><td>Batang memperlihatkan penyebut masing-masing kelompok.</td><td>A3</td></tr>
+    <tr><td>V4</td><td>Konsentrasi episenter</td><td>Peta petak lintang–bujur menunjukkan jumlah kejadian per sel.</td><td>A4</td></tr>
+    <tr><td>V5</td><td>M ≥ 5 per kelas kedalaman</td><td>Batang proporsi membandingkan kelompok dengan jumlah berbeda.</td><td>A5</td></tr>
+    <tr><td>V6</td><td>M ≥ 5 per sel 1°</td><td>Peta panas menampilkan perbedaan antarsel dengan n ≥ 30.</td><td>A6</td></tr>
+    <tr><td>V7</td><td>Kedalaman dan magnitudo</td><td>Diagram pencar dan korelasi memperlihatkan hubungan per jenis magnitudo.</td><td>A7</td></tr>
+    <tr><td>V8</td><td>Evaluasi model</td><td>Perbandingan metrik memperlihatkan kinerja pada periode uji tetap.</td><td>A8</td></tr>
+  </tbody></table>
+</section>
+
+<section class="page" aria-labelledby="filter">
+  <h2 id="filter">Filter dan Akses Dashboard</h2>
+  <h3>8.2 Filter dan Interaktivitas</h3>
+  <table><thead><tr><th>Filter</th><th>Kegunaan</th></tr></thead><tbody>
+    <tr><td>Tahun</td><td>Memilih rentang kejadian dan menguji perbandingan periode lengkap dengan periode parsial November–Desember 2008 atau Januari–14 Juli 2026.</td></tr>
+    <tr><td>Magnitudo</td><td>Mempersempit katalog ke selang magnitudo yang relevan. Proporsi V5/V6 mengikuti penyebut hasil filter.</td></tr>
+    <tr><td>Kelas kedalaman</td><td>Memilih kejadian dangkal, menengah, atau dalam.</td></tr>
+    <tr><td>Teks lokasi</td><td>Menelusuri deskripsi lokasi yang disediakan katalog.</td></tr>
+    <tr><td>Batas koordinat</td><td>Memilih area dengan rentang lintang dan bujur.</td></tr>
+  </tbody></table>
+  <p>Informasi setiap tanda grafik tampil saat kursor diarahkan. Diagram pencar V7 mengambil sampel hingga 2.000 titik per jenis untuk tampilan, dan korelasi memakai semua rekaman terpilih yang memenuhi ambang n ≥ 30. Pada analisis dengan ambang ukuran sampel, hasil yang tersisa bergantung pada jumlah kejadian setelah filter. Plotly menyajikan grafik di dalam Streamlit [11].</p>
+  <h3>Akses dan Reproduksi</h3>
+  <p>Dashboard lokal dibuka melalui <code>http://localhost:8501</code> setelah <code>python -m streamlit run app.py</code>. Aplikasi membaca <code>hasil/dashboard_events.csv.gz</code> dan <code>hasil/a08_metrics.csv</code>. Versi yang dihosting dapat menerima ekspor yang pengguna berwenang unggah. Penerapan pada host yang dapat dijangkau dosen, hak distribusi ekspor, dan tautan akses masih perlu dikonfirmasi [12].</p>
+</section>
+
+<section class="page" aria-labelledby="bab9">
+  <h2 id="bab9">Bab 9. Pemanfaatan Hasil</h2>
+  <h3>9.1 Insight Utama</h3>
+  <table class="dense"><thead><tr><th>#</th><th>Temuan dan bukti</th><th>Makna</th><th>Rekomendasi</th></tr></thead><tbody>
+<tr><td>1</td><td>2025 mencatat 18.700 kejadian dalam 12 bulan, 2026 mencatat 7.369 dalam tujuh bulan sampai 14 Juli (A1).</td><td>Panjang cakupan kalender berbeda.</td><td>Cantumkan tanggal akhir dan jumlah bulan teramati.</td></tr>
+<tr><td>2</td><td>106.510 dari 145.124 kejadian memiliki M &lt; 4. Sebanyak 3.663 memiliki M ≥ 5 (A2).</td><td>Kelas M ≥ 5 relatif jarang di snapshot.</td><td>Tampilkan jumlah tiap kelas saat membahas mutu model.</td></tr>
+<tr><td>3</td><td>115.721 kejadian dangkal dari 145.124 (79,74%; A3).</td><td>Sebagian besar rekaman berada pada kelompok dangkal.</td><td>Sertakan porsi tiap kelas kedalaman pada ringkasan.</td></tr>
+<tr><td>4</td><td>Sel (−9, 116) memuat 3.960 kejadian dari 672 sel terisi (A4).</td><td>Kepadatan rekaman memiliki variasi spasial.</td><td>Telaah sel teratas bersama ahli dan cakupan katalog.</td></tr>
+<tr><td>5</td><td>Proporsi M ≥ 5 adalah 7,46% dalam dan 2,20% dangkal (A5).</td><td>Penyebut berbeda dan jumlah absolut M ≥ 5 terbesar pada kelas dangkal.</td><td>Tampilkan persentase serta hitungan absolut.</td></tr>
+<tr><td>6</td><td>Arah korelasi berbeda antara MLv (+0,1881, n 71.102) dan mb (−0,2962, n 5.224; A7).</td><td>Agregat tunggal menutup variasi antarjenis.</td><td>Tinjau hubungan secara terpisah menurut kode magnitudo.</td></tr>
+</tbody></table>
+  <h3>9.2 Jawaban atas Pertanyaan Analisis</h3>
+  <table class="dense"><thead><tr><th>Pertanyaan</th><th>Jawaban berbasis data</th></tr></thead><tbody>
+<tr><td>Q1</td><td>Jumlah terbesar pada 2025, sebaran didominasi M &lt; 4 dan kedalaman dangkal. Sel (−9, 116) memiliki jumlah terbesar (A1–A4).</td></tr>
+<tr><td>Q2</td><td>Proporsi bervariasi menurut kedalaman dan sel. Sel (7, 123) memiliki 9/31 M ≥ 5. Asosiasi kedalaman–magnitudo berbeda arah menurut jenis magnitudo (A5–A7).</td></tr>
+<tr><td>Q3</td><td>Regresi logistik mencapai PR-AUC 0,0356, F1 0,0891, dan mengenali 90/358 kejadian positif. Model mayoritas menghasilkan F1 0. Precision 5,41% menunjukkan tingkat positif keliru yang tinggi (A8).</td></tr>
+</tbody></table>
+</section>
+
+<section class="page" aria-labelledby="penggunaan">
+  <h2 id="penggunaan">Rekomendasi, Keterbatasan, dan Etika</h2>
+  <h3>9.3 Rekomendasi Tindakan</h3>
+  <ul>
+    <li>Pengelola katalog dapat memeriksa kelengkapan per periode sebelum membandingkan jumlah tahunan. Tandai 2008 dan 2026 sebagai periode parsial. Periksa hari tanpa data sesuai dokumentasi sumber.</li>
+    <li>Tim edukasi kebencanaan dapat menggunakan diagram distribusi dan peta episenter untuk menjelaskan cakupan katalog, sekaligus mencantumkan jumlah kejadian setiap kelompok atau sel.</li>
+    <li>Tim data dapat menguji klasifikasi pada katalog lain dan mencatat definisi magnitudo, stabilitas fitur, serta kesalahan prediksi sebelum menilai manfaatnya untuk pemeriksaan data pascakejadian.</li>
+  </ul>
+  <h3>9.4 Keterbatasan dan Pengembangan</h3>
+  <p>Snapshot mencakup 176.384 kejadian mentah dan 145.124 kejadian bersih. Volume sumber berada di bawah batas tugas. Katalog pendahuluan dapat direvisi oleh BMKG [4]. Hari yang terputus pada pengumpulan, perubahan cakupan deteksi, dan percampuran skala magnitudo memengaruhi perbandingan [6, 7]. Angka bulanan memakai bulan yang berisi rekaman. Analisis tidak mengukur kelengkapan katalog per hari. Sel 1° mengikuti koordinat dan mencakup wilayah lintas batas administratif.</p>
+  <p>Model hanya menerima fitur kejadian yang sudah memiliki lokasi dan kedalaman. Distribusi kelas positif, pergantian skala magnitudo, serta ketergantungan antarkejadian dalam suatu rangkaian dapat memengaruhi generalisasi. Pengembangan berikutnya mencakup perluasan sumber publik dengan persetujuan dosen, audit periode ekspor, evaluasi eksternal lintas jaringan, dan benchmark pada volume yang memenuhi syarat.</p>
+  <h3>9.5 Refleksi Etika</h3>
+  <p>Analisis menyimpan pelacakan sumber dan jumlah sampel agar hasil mudah ditinjau. Data episenter tidak merujuk pada identitas manusia. Label pada peta memakai istilah kejadian tercatat dan seluruh model dibatasi pada klasifikasi pascakejadian. Penilaian risiko operasional dan peringatan resmi tetap merujuk pada otoritas pemantauan kebencanaan.</p>
+</section>
+
+<section class="page" aria-labelledby="pustaka">
+  <p class="eyebrow">Referensi</p>
+  <h2 id="pustaka">Daftar Pustaka</h2>
+  <ol class="references"><li>S. Widiyantoro <em>dkk.</em>, “A note on the seismicity of Sumatra, western Sunda Arc, Indonesia, in relation to the potential for back-arc thrusting,” <cite>Scientific Reports</cite>, vol. 14, art. 13115, 2024. <a href="https://doi.org/10.1038/s41598-024-64076-7">doi.org/10.1038/s41598-024-64076-7</a></li>
+<li>K. Sieh dan D. Natawidjaja, “Neotectonics of the Sumatran fault, Indonesia,” <cite>J. Geophys. Res. Solid Earth</cite>, vol. 105, no. B12, hlm. 28295–28326, 2000. <a href="https://doi.org/10.1029/2000JB900120">doi.org/10.1029/2000JB900120</a></li>
+<li>A. K. Vigiliant, <cite>Earthquakes in Indonesia</cite>, Kaggle. <a href="https://www.kaggle.com/datasets/kekavigi/earthquakes-in-indonesia">Dataset Kaggle</a>. DOI 10.34740/kaggle/ds/1934565.</li>
+<li>Badan Meteorologi, Klimatologi, dan Geofisika, “EQ Repository Help Center.” <a href="https://repogempa.bmkg.go.id/help">repogempa.bmkg.go.id/help</a></li>
+<li>A. K. Vigiliant, “RepoGempa,” dokumentasi provenance dan lisensi. <a href="https://github.com/kekavigi/repo-gempa">github.com/kekavigi/repo-gempa</a></li>
+<li>A. K. Vigiliant, “Manifest,” manifest kompilasi RepoGempa, 16 Agustus 2026. <a href="https://github.com/kekavigi/repo-gempa/blob/main/MANIFEST.md">repo-gempa/MANIFEST.md</a></li>
+<li>A. K. Vigiliant, “Structure reference,” dokumentasi skema dan karakteristik RepoGempa. <a href="https://github.com/kekavigi/repo-gempa/blob/main/docs/SCHEMA.md">repo-gempa/docs/SCHEMA.md</a></li>
+<li>U.S. Geological Survey, “Determining the Depth of an Earthquake.” <a href="https://www.usgs.gov/programs/earthquake-hazards/determining-depth-earthquake">usgs.gov/programs/earthquake-hazards/determining-depth-earthquake</a></li>
+<li>Apache Software Foundation, “Parquet Files,” <cite>Spark 3.5.8 Documentation</cite>. <a href="https://spark.apache.org/docs/3.5.8/sql-data-sources-parquet.html">spark.apache.org/docs/3.5.8/sql-data-sources-parquet.html</a></li>
+<li>Apache Software Foundation, “Classification and Regression,” <cite>Spark 3.5.8 Documentation</cite>. <a href="https://spark.apache.org/docs/3.5.8/ml-classification-regression.html">spark.apache.org/docs/3.5.8/ml-classification-regression.html</a></li>
+<li>Streamlit, “<code>st.plotly_chart</code>,” <cite>Streamlit Docs</cite>. <a href="https://docs.streamlit.io/develop/api-reference/charts/st.plotly_chart">docs.streamlit.io/develop/api-reference/charts/st.plotly_chart</a></li>
+<li>Streamlit, “Deploy your app,” <cite>Streamlit Docs</cite>. <a href="https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy">docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy</a></li></ol>
+</section>
+
+<section class="page" aria-labelledby="lampiran">
+  <p class="eyebrow">Lampiran A–B</p>
+  <h2 id="lampiran">Reproduksi dan Log Pengerjaan</h2>
+  <h3>Lampiran A. Tautan dan Langkah Reproduksi</h3>
+  <table><thead><tr><th>Item</th><th>Keterangan</th></tr></thead><tbody>
+    <tr><td>Repositori</td><td><a href="https://github.com/githubbingry/final-project-big-data">github.com/githubbingry/final-project-big-data</a></td></tr>
+    <tr><td>Dashboard</td><td><code>http://localhost:8501</code> setelah Streamlit dijalankan. Tautan publik masih menunggu publikasi.</td></tr>
+    <tr><td>Video demo</td><td><a href="demo-dashboard.webm"><code>laporan/demo-dashboard.webm</code></a> (salinan lokal). Tautan publik belum ditetapkan.</td></tr>
+  </tbody></table>
+  <p>Gunakan Python 3.11–3.12, JDK 17, dan dukungan Hadoop 3.3.x di Windows native atau jalankan di WSL. Tetapkan <code>$dataset</code> sebagai path berkas lokal dari Bab 3 lalu jalankan dari akar repositori.</p>
+<pre>python -m pip install -r requirements-spark.txt -r requirements.txt
+python -m gempa.run_pipeline --source $dataset
+python -m streamlit run app.py</pre>
+<p>Audit tahap per tahap memakai <code>gempa.source</code>, <code>gempa.acquire</code>, <code>gempa.storage</code>, <code>gempa.clean</code>, dan <code>gempa.features</code>. Berkas agregat, evaluasi dan benchmark berada di <code>hasil/</code>. PDF dapat diekspor ulang memakai <code>laporan/render-pdf.ps1</code>.</p>
+  <h3>Lampiran B. Log Pengerjaan Individu</h3>
+  <table class="dense"><thead><tr><th>Tanggal WIB</th><th>Tahap</th><th>Aktivitas</th><th>Bukti commit</th></tr></thead><tbody>
+<tr><td>6 Des 2026</td><td>1</td><td>Rumusan masalah, tiga pertanyaan, dan KPI</td><td><code>4b338f2</code></td></tr>
+<tr><td>6 Des 2026</td><td>2</td><td>Audit awal, sumber, dan syarat volume</td><td><code>69f4f5a</code></td></tr>
+<tr><td>6 Des 2026</td><td>3</td><td>Salinan mentah dan log akuisisi</td><td><code>24d7d60</code></td></tr>
+<tr><td>6 Des 2026</td><td>4</td><td>Staging Parquet dan filter wilayah</td><td><code>e5b90bd</code></td></tr>
+<tr><td>6 Des 2026</td><td>5</td><td>Pembersihan dan metrik kualitas</td><td><code>a39efaa</code></td></tr>
+<tr><td>6 Des 2026</td><td>6</td><td>Kalender dan Parquet analitik</td><td><code>28d1c45</code></td></tr>
+<tr><td>6 Des 2026</td><td>7</td><td>Analisis, benchmark, dan evaluasi model</td><td><code>0fe5683</code></td></tr>
+<tr><td>6 Des 2026</td><td>8</td><td>Dashboard Streamlit, delapan visual, dan video demo</td><td><code>9a97352</code></td></tr>
+<tr><td>6 Des 2026</td><td>9</td><td>Laporan, pemanfaatan, dan panduan demo</td><td>Subjek <code>docs: susun laporan, pemanfaatan hasil, dan panduan demo</code></td></tr>
+</tbody></table>
+</section>
+
+<section class="page" aria-labelledby="integritas">
+  <p class="eyebrow">Lampiran C–D</p>
+  <h2 id="integritas">Integritas Akademik dan Checklist</h2>
+  <h3>Lampiran C. Pernyataan Integritas Akademik</h3>
+  <blockquote>Saya menyatakan proyek ini saya kerjakan sendiri, seluruh sumber dirujuk dengan benar, dan penggunaan alat bantu AI, jika ada, saya cantumkan beserta bagian yang dibantu.</blockquote>
+  <p>Penggunaan AI pada draf ini mencakup bantuan ChatGPT Codex dalam perancangan dan implementasi pipeline PySpark, analisis, dashboard, dokumentasi, dan penyusunan laporan. Mahasiswa perlu memvalidasi isi, mengonfirmasi ruang lingkup bantuan, dan membubuhkan tanda tangan sesuai ketentuan dosen.</p>
+  <p class="signature">Tanda tangan mahasiswa</p>
+  <h3>Lampiran D. Checklist Sebelum Pengumpulan</h3>
+  <table class="dense"><thead><tr><th>Pemeriksaan</th><th>Status</th></tr></thead><tbody>
+<tr><td>Ambang volume dan pendaftaran</td><td>Belum memenuhi ambang. Pendaftaran dan persetujuan menunggu dosen.</td></tr>
+<tr><td>Bab 1–9, ringkasan dan pustaka</td><td>Tersedia.</td></tr>
+<tr><td>Data mentah utuh dan log perubahan</td><td>SHA-256 sumber dan salinan cocok. Log tersedia.</td></tr>
+<tr><td>Satuan dan metrik kualitas</td><td>Tersedia untuk staging dan clean.</td></tr>
+<tr><td>Minimal delapan analisis dan performa</td><td>A1–A8 dan benchmark Spark tersedia.</td></tr>
+<tr><td>Dashboard dan filter</td><td>Delapan visual dicoba lokal. URL publik dan akses dosen belum dikonfirmasi.</td></tr>
+<tr><td>Minimal lima insight berbasis bukti</td><td>Enam insight ditelusurkan ke A1–A7.</td></tr>
+<tr><td>Repositori, README, kode, riwayat bertahap</td><td>Tersedia pada riwayat lokal. Status push perlu diperiksa.</td></tr>
+<tr><td>Halaman judul, video demo, dan tanda tangan</td><td>Video lokal tersedia. Identitas, tanggal pengumpulan, dan tanda tangan perlu dilengkapi mahasiswa.</td></tr>
+</tbody></table>
+  <p>Alokasi presentasi mengikuti ketentuan tugas, yaitu 10 menit untuk pemaparan, 3 menit untuk demo, dan 5 menit untuk tanya jawab.</p>
+</section>
+</body>
+</html>
