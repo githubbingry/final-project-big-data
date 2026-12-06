@@ -1,0 +1,133 @@
+{
+  "path": "data/analytics/events",
+  "partition_by": [
+    "year"
+  ],
+  "granularity": "Satu baris per event_id",
+  "calendar_days": 6465,
+  "rows": 145124,
+  "column_count": 16,
+  "rows_by_year": {
+    "2008": 180,
+    "2009": 3229,
+    "2010": 6330,
+    "2011": 4541,
+    "2012": 6874,
+    "2013": 3608,
+    "2014": 4798,
+    "2015": 5405,
+    "2016": 5706,
+    "2017": 7045,
+    "2018": 10767,
+    "2019": 11885,
+    "2020": 8427,
+    "2021": 10644,
+    "2022": 10561,
+    "2023": 11481,
+    "2024": 7574,
+    "2025": 18700,
+    "2026": 7369
+  },
+  "bytes": 6554996,
+  "columns": {
+    "type": "struct",
+    "fields": [
+      {
+        "name": "event_id",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "event_time",
+        "type": "timestamp",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "event_date",
+        "type": "date",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "year",
+        "type": "integer",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "month",
+        "type": "integer",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "latitude",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "longitude",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "depth_km",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "magnitude",
+        "type": "double",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "magnitude_type",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "depth_class",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "magnitude_class",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "grid_lat",
+        "type": "integer",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "grid_lon",
+        "type": "integer",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "is_m5",
+        "type": "boolean",
+        "nullable": true,
+        "metadata": {}
+      },
+      {
+        "name": "place",
+        "type": "string",
+        "nullable": true,
+        "metadata": {}
+      }
+    ]
+  }
+}
