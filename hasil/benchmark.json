@@ -1,0 +1,35 @@
+{
+  "year": 2025,
+  "result": {
+    "events": 18700,
+    "avg_magnitude": 2.954388
+  },
+  "method": "Satu pemanasan per kueri dan median tiga aksi Spark collect. Urutan pengukuran diselang-seling. Ukuran kandidat merupakan total ukuran file Parquet pada cakupan pemindaian sebelum proyeksi kolom. Waktu mencakup penjadwalan Spark dan cache sistem operasi lokal.",
+  "billing": "Pemrosesan lokal tanpa tagihan kueri.",
+  "variants": {
+    "baseline": {
+      "sql": "SELECT COUNT(*) AS events, ROUND(AVG(magnitude), 6) AS avg_magnitude\n        FROM partition_benchmark_events\n        WHERE YEAR(event_date) = 2025",
+      "candidate_files": 19,
+      "candidate_parquet_bytes": 6554996,
+      "seconds": [
+        0.061977,
+        0.033283,
+        0.048141
+      ],
+      "median_seconds": 0.048141,
+      "physical_plan": "== Physical Plan ==\nAdaptiveSparkPlan (7)\n+- HashAggregate (6)\n   +- Exchange (5)\n      +- HashAggregate (4)\n         +- Project (3)\n            +- Filter (2)\n               +- Scan parquet  (1)\n\n\n(1) Scan parquet \nOutput [3]: [event_date#345, magnitude#350, year#358]\nBatched: true\nLocation: InMemoryFileIndex [file:/D:/VSCode/Python/final-project-big-data/data/analytics/events/year=2008/part-00000-3cc048a0-53b5-4037-9abc-674f7e08efd0.c000.snappy.parquet, ... 18 entries]\nPushedFilters: [IsNotNull(event_date)]\nReadSchema: struct<event_date:date,magnitude:double>\n\n(2) Filter\nInput [3]: [event_date#345, magnitude#350, year#358]\nCondition : (isnotnull(event_date#345) AND (year(event_date#345) = 2025))\n\n(3) Project\nOutput [1]: [magnitude#350]\nInput [3]: [event_date#345, magnitude#350, year#358]\n\n(4) HashAggregate\nInput [1]: [magnitude#350]\nKeys: []\nFunctions [2]: [partial_count(1), partial_avg(magnitude#350)]\nAggregate Attributes [3]: [count#416L, sum#417, count#418L]\nResults [3]: [count#419L, sum#420, count#421L]\n\n(5) Exchange\nInput [3]: [count#419L, sum#420, count#421L]\nArguments: SinglePartition, ENSURE_REQUIREMENTS, [plan_id=940]\n\n(6) HashAggregate\nInput [3]: [count#419L, sum#420, count#421L]\nKeys: []\nFunctions [2]: [count(1), avg(magnitude#350)]\nAggregate Attributes [2]: [count(1)#414L, avg(magnitude#350)#415]\nResults [2]: [count(1)#414L AS events#407L, round(avg(magnitude#350)#415, 6) AS avg_magnitude#408]\n\n(7) AdaptiveSparkPlan\nOutput [2]: [events#407L, avg_magnitude#408]\nArguments: isFinalPlan=false\n\n"
+    },
+    "optimized": {
+      "sql": "SELECT COUNT(*) AS events, ROUND(AVG(magnitude), 6) AS avg_magnitude\n        FROM partition_benchmark_events\n        WHERE YEAR(event_date) = 2025 AND year = 2025",
+      "candidate_files": 1,
+      "candidate_parquet_bytes": 766497,
+      "seconds": [
+        0.043158,
+        0.050394,
+        0.071759
+      ],
+      "median_seconds": 0.050394,
+      "physical_plan": "== Physical Plan ==\nAdaptiveSparkPlan (7)\n+- HashAggregate (6)\n   +- Exchange (5)\n      +- HashAggregate (4)\n         +- Project (3)\n            +- Filter (2)\n               +- Scan parquet  (1)\n\n\n(1) Scan parquet \nOutput [3]: [event_date#345, magnitude#350, year#358]\nBatched: true\nLocation: InMemoryFileIndex [file:/D:/VSCode/Python/final-project-big-data/data/analytics/events/year=2008/part-00000-3cc048a0-53b5-4037-9abc-674f7e08efd0.c000.snappy.parquet, ... 18 entries]\nPartitionFilters: [isnotnull(year#358), (year#358 = 2025)]\nPushedFilters: [IsNotNull(event_date)]\nReadSchema: struct<event_date:date,magnitude:double>\n\n(2) Filter\nInput [3]: [event_date#345, magnitude#350, year#358]\nCondition : (isnotnull(event_date#345) AND (year(event_date#345) = 2025))\n\n(3) Project\nOutput [1]: [magnitude#350]\nInput [3]: [event_date#345, magnitude#350, year#358]\n\n(4) HashAggregate\nInput [1]: [magnitude#350]\nKeys: []\nFunctions [2]: [partial_count(1), partial_avg(magnitude#350)]\nAggregate Attributes [3]: [count#431L, sum#432, count#433L]\nResults [3]: [count#434L, sum#435, count#436L]\n\n(5) Exchange\nInput [3]: [count#434L, sum#435, count#436L]\nArguments: SinglePartition, ENSURE_REQUIREMENTS, [plan_id=966]\n\n(6) HashAggregate\nInput [3]: [count#434L, sum#435, count#436L]\nKeys: []\nFunctions [2]: [count(1), avg(magnitude#350)]\nAggregate Attributes [2]: [count(1)#429L, avg(magnitude#350)#430]\nResults [2]: [count(1)#429L AS events#422L, round(avg(magnitude#350)#430, 6) AS avg_magnitude#423]\n\n(7) AdaptiveSparkPlan\nOutput [2]: [events#422L, avg_magnitude#423]\nArguments: isFinalPlan=false\n\n"
+    }
+  }
+}
